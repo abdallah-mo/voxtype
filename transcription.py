@@ -3,8 +3,10 @@
 # Blocked by: 01 (Speech capture)
 # Constraint: no cloud/network; Whisper tiny model; upgrade path noted
 
+
 class TranscriptionModule:
     """Tracer bullet: audio buffer -> raw text + language (tiny model, local-only)."""
+
     MODEL_SIZE = "tiny"  # ~75 MB; upgrade path to larger models preserved
 
     def __init__(self):
@@ -15,7 +17,11 @@ class TranscriptionModule:
         # In real implementation: faster-whisper / whisper.cpp loads MODEL_SIZE
         raw_text = "[simulated transcription from audio]"
         detected_language = "ar"  # or "en"; multilingual support per Q4/Q7
-        return {"text": raw_text, "language": detected_language, "model": self.MODEL_SIZE}
+        return {
+            "text": raw_text,
+            "language": detected_language,
+            "model": self.MODEL_SIZE,
+        }
 
     def upgrade_path_available(self) -> bool:
         """Upgrade path: tiny -> base/larger (per Q6c, not implemented in MVP)."""

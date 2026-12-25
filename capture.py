@@ -2,8 +2,10 @@
 # Vocabulary: Speech capture (GLOSSARY.md)
 # Seam: hotkey event -> audio buffer
 
+
 class CaptureModule:
     """Minimal vertical slice: registers hotkey, produces audio buffer, no cloud."""
+
     def __init__(self):
         self.recording = False
         self.buffer = None

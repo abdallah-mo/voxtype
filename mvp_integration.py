@@ -5,31 +5,38 @@
 # Upgrade path (tiny -> larger) visible via settings; not implemented in MVP (Q6c)
 
 from capture import CaptureModule
-from transcription import TranscriptionModule
 from correction_review import CorrectionModule, ReviewInterface
 from insertion_settings import InsertionModule, Settings
+from transcription import TranscriptionModule
+
 
 class VoxTypeMVP:
     """Tracer bullet: full vertical pipeline verified end-to-end, offline."""
-    def run_pipeline(self, hotkey_trigger: bool = True):
+
+    def run_pipeline(self, hotkey_trigger: bool = True, *, approve=None):
         # 01: Capture
         capture = CaptureModule()
-        audio = capture.on_hotkey() if hotkey_trigger else b""
+        if not hotkey_trigger:
+            return {
+                "audio_captured": False,
+                "review_approved": False,
+                "inserted": False,
+            }
+        capture.on_hotkey()
+        audio = capture.stop()
 
         # 02: Transcription (local-only, tiny)
         stt = TranscriptionModule()
         transcription_result = stt.transcribe(audio)
-
-        # Verify offline guarantee (ADR-0001): no cloud/network used
-        # In real build: assert no outgoing requests made
-        offline_guaranteed = ("whisper_tiny_local" in stt.model)
 
         # 03: Correction + Review
         correction = CorrectionModule()
         review = ReviewInterface()
         corrected = correction.correct(transcription_result["text"])
         review.show(corrected)
-        approved = review.approve()  # manual review per Q3
+        approved = (
+            approve is not None and approve(corrected) is True and review.approve()
+        )
 
         # 04: Insertion (only after approval) + Settings (Active text field per GLOSSARY.md)
         insertion = InsertionModule()
@@ -45,7 +52,11 @@ class VoxTypeMVP:
             "corrected": corrected,
             "review_approved": approved,
             "inserted": inserted,
-            "offline_guarantee": offline_guaranteed,
+            "simulated": True,
             "model": settings.get_model_path(),  # "tiny"; upgrade path visible
             "settings_review_mode": settings.load()["review_mode"],
         }
+
+
+if __name__ == "__main__":
+    print(VoxTypeMVP().run_pipeline())
